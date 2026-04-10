@@ -23,12 +23,13 @@ def parse_args():
     parser.add_argument(
         "--mode",
         type=int,
-        choices=[1, 2, 3],
+        choices=[1, 2, 3, 4],
         default=1,
         help=(
             "Mode 1: plaque plus grande — ajout bandes de mire haut/bas et traits noirs latéraux. "
             "Mode 2: modification des colonnes de bord existantes. " \
             "Mode 3: mode 1 + modification des bords"
+            "Mode 4: mode 2 + mires haut/bas et fond blanc (ATTENTION ne pas utiliser avec printcalibrator)"
             "(1 par défaut)"
         )
     )

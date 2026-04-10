@@ -57,7 +57,7 @@ def apply_mode1(
 
     logger.info(f"Centre image dans canvas : {img_center}px  |  paste mire à x={mire_x}px")
 
-    mire_strip_full = Image.new("RGBA", (total_w, strip_h), (0, 0, 0, 0))
+    mire_strip_full = Image.new("RGBA", (total_w, strip_h), (255, 255, 255, 0))
     #mire_strip_full = Image.new("RGBA", (total_w, strip_h), (0, 0, 0, 0))
 
     # Recadrer la mire à sa propre taille (juste pour limiter la hauteur à strip_h)
@@ -68,9 +68,9 @@ def apply_mode1(
     mire_strip_full.paste(mire_cropped, (x_offset, 0), mire_cropped)  # masque alpha
     
 
-    result = Image.new("RGBA", (total_w, total_h), (0, 0, 0, 0))
-    result.paste(mire_strip_full, (0, 0),            mire_strip_full)
-    result.paste(img,             (margin, strip_h), img)
+    result = Image.new("RGBA", (total_w, total_h), (255, 255, 255, 0))
+    result.paste(mire_strip_full, (0, 0), mire_strip_full)
+    result.paste(img, (margin, strip_h), img)
     result.paste(mire_strip_full, (0, strip_h + h),  mire_strip_full)
     logger.info("Bandes mire et image collées")
 
@@ -91,5 +91,61 @@ def apply_mode1(
     draw.rectangle([total_w - x1 - w1, 0, total_w - x1 - 1,      total_h - 1], fill=black)
     draw.rectangle([total_w - x2 - w2, 0, total_w - x2 - 1,      total_h - 1], fill=black)
     logger.info("Traits de repérage dessinés")
+
+    return result
+
+def apply_mode4(
+    img: Image.Image,
+    mire: Image.Image,
+    settings: PrintSettings,
+    bord_mire_mm: float,
+) -> Image.Image:
+    """
+    Mode 4 — plaque physique plus haute que l'image lenticulaire.
+    """
+    img = img.convert("RGBA")
+    mire = mire.convert("RGBA")
+
+    w, h = img.size
+    strip_h = int(round(settings.mm_to_px_v(bord_mire_mm)))
+
+    #VRC  On met margin à 0 pour respecter la largeur de l'image 
+    # Etait à 3.0 mm sinon
+    margin = int(round(settings.mm_to_px_h(0.0)))
+
+    total_w = w + 2 * margin
+    total_h = strip_h + h + strip_h
+
+    logger.info(f"Bande mire : {strip_h}px  |  marge : {margin}px  |  canvas : {total_w}x{total_h}px")
+
+    mire_strip = _crop_mire_centered(mire, total_w, strip_h)
+    logger.debug(f"Mire recadrée : {mire_strip.size}")
+
+    img_center = margin + w // 2          # centre de l'image dans le canvas
+    mire_x     = img_center - mire_strip.width // 2
+
+    logger.info(f"Centre image dans canvas : {img_center}px  |  paste mire à x={mire_x}px")
+
+    #VRC On remplit l'image en blanc (255,255,255,255), plutot qu'en Transparent (0,0,0,0,) ou (255,255,255,0)
+    # Pour éviter les problèmes avec Mirage 5 sur le Mac Studio
+
+    mire_strip_full = Image.new("RGBA", (total_w, strip_h), (255, 255, 255, 0))
+    #mire_strip_full = Image.new("RGBA", (total_w, strip_h), (0, 0, 0, 0))
+
+    # Recadrer la mire à sa propre taille (juste pour limiter la hauteur à strip_h)
+    mire_cropped = _crop_mire_centered(mire, mire.width, strip_h)
+
+    # Coller la mire centrée horizontalement
+    x_offset = (total_w - mire_cropped.width) // 2
+    mire_strip_full.paste(mire_cropped, (x_offset, 0), mire_cropped)  # masque alpha
+    
+    #VRC On remplit l'image en blanc (255,255,255,255), plutot qu'en Transparent (0,0,0,0,) ou (255,255,255,0)
+    # Pour éviter les problèmes avec Mirage 5 sur le Mac Studio
+
+    result = Image.new("RGBA", (total_w, total_h), (255, 255, 255, 255))
+    result.paste(mire_strip_full, (0, 0), mire_strip_full)
+    result.paste(img, (margin, strip_h), img)
+    result.paste(mire_strip_full, (0, strip_h + h),  mire_strip_full)
+    logger.info("Bandes mire et image collées")
 
     return result

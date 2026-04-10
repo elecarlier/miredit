@@ -5,7 +5,7 @@ from PIL import Image
 
 from cli import parse_args
 from models import PrintSettings
-from mode1 import apply_mode1
+from mode1 import apply_mode1, apply_mode4
 from mode2 import apply_mode2, apply_red_lines_noir
 from center_padding import center_padding
 
@@ -66,6 +66,10 @@ def run(args):
         img = apply_red_lines_noir(img, settings, cadre_mm=args.cadre, trait_noir_mm=args.trait_noir_mm)
         result = apply_mode1(img, mire, settings, bord_mire_mm=args.bord_mire)
         out_name = args.output if args.output else (args.image.stem + "_HC_mod.png")
+    elif args.mode == 4:
+        result = apply_mode2(img, settings, cadre_mm=args.cadre, trait_noir_mm=args.trait_noir_mm)
+        result = apply_mode4(result, mire, settings, bord_mire_mm=args.bord_mire)
+        out_name = args.output if args.output else (args.image.stem + "_mod_HC.png")
 
     out_dir  = args.output_dir if args.output_dir else args.image.parent
     out_path = out_dir / out_name
